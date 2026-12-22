@@ -1,0 +1,24 @@
+[project]
+name = "stripe-payout-to-gl-duckdb"
+version = "0.1.0"
+description = "Tie Stripe payout exports to bank deposits and balanced QBO and NetSuite journal entries with DuckDB."
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+dependencies = [
+    "duckdb==2.0.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+]
+
+[project.scripts]
+stripe-payout-to-gl = "stripe_payout_gl.cli:main"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra"
+filterwarnings = ["error"]

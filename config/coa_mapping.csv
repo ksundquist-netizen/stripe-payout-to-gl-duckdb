@@ -1,0 +1,11 @@
+bucket,account_number,account_name,qbo_account_name,netsuite_account
+gross_charges,4000,Sales Revenue,Sales Revenue,4000 Sales Revenue
+refunds,4100,Sales Returns and Allowances,Sales Returns and Allowances,4100 Sales Returns and Allowances
+disputes,4200,Chargebacks,Chargebacks,4200 Chargebacks
+dispute_fees,6110,Dispute Fees,Dispute Fees,6110 Dispute Fees
+processing_fees,6100,Stripe Processing Fees,Stripe Processing Fees,6100 Stripe Processing Fees
+fx_gain_loss,7200,FX Gain/Loss,FX Gain/Loss,7200 FX Gain/Loss
+reserve_holds,1250,Stripe Reserve,Stripe Reserve,1250 Stripe Reserve
+other_adjustments,6300,Other Stripe Adjustments,Other Stripe Adjustments,6300 Other Stripe Adjustments
+payout_transfer,1010,Operating Bank Account,Operating Bank Account,1010 Operating Bank Account
+stripe_clearing,1200,Stripe Clearing,Stripe Clearing,1200 Stripe Clearing

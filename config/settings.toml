@@ -1,0 +1,19 @@
+# Product name. The CLI summary reads brand_name from this file.
+# The closing section of README.md uses the same name. Site: https://revrecgl.com
+brand_name = "RevRecGL"
+
+# cents: Stripe API and Sigma integer minor units (10050 means 100.50).
+# decimal: major-unit CSV exports (100.50). Override at runtime with
+# --amount-unit when an export uses the other convention.
+amount_unit = "cents"
+
+# Settlement currency of the Stripe balance being tied out. Journal amounts
+# are in this currency. Presentment currencies are converted per balance
+# transaction using exchange_rate.
+settlement_currency = "usd"
+
+# QBO journal import "Name" column.
+vendor_name = "Stripe"
+
+# NetSuite journal import "Subsidiary" column.
+subsidiary = "Parent Company"

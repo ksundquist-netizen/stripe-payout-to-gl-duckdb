@@ -1,0 +1,6 @@
+id,amount,currency,arrival_date,created,status,type,method,balance_transaction_id,description,statement_descriptor,destination,automatic
+po_1Dec15Std,26904,usd,2025-12-15,2025-12-15T02:00:00Z,paid,bank_account,standard,txn_po_1Dec15Std,Standard payout,REVREC SAMPLE,ba_operating_sample,true
+po_2Jan02Std,68532,usd,2026-01-02,2026-01-02T02:00:00Z,paid,bank_account,standard,txn_po_2Jan02Std,Standard payout crossing month end,REVREC SAMPLE,ba_operating_sample,true
+po_3Jan16Std,24777,usd,2026-01-16,2026-01-16T02:00:00Z,paid,bank_account,standard,txn_po_3Jan16Std,"Standard payout with FX, dispute win, and refund",REVREC SAMPLE,ba_operating_sample,true
+po_4Jan20Neg,-48646,usd,2026-01-20,2026-01-20T02:00:00Z,paid,bank_account,standard,txn_po_4Jan20Neg,Negative payout: refunds and reserve exceeded charges,REVREC SAMPLE,ba_operating_sample,true
+po_5Jan22Inst,9580,usd,2026-01-22,2026-01-22T02:00:00Z,paid,bank_account,instant,txn_po_5Jan22Inst,Instant payout,REVREC SAMPLE,ba_operating_sample,false

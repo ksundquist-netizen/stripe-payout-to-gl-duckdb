@@ -1,0 +1,30 @@
+id,type,source,amount,fee,net,currency,exchange_rate,reporting_category,automatic_payout_id,available_on,created,description,customer_facing_amount,customer_facing_currency,customer_id,charge_id,payment_intent_id,status
+txn_ch_100,charge,ch_100,10000,320,9680,usd,,charge,po_1Dec15Std,2025-12-04,2025-12-02T15:04:11Z,Visa charge,10000,usd,cus_acme,ch_100,pi_100,available
+txn_ch_250,charge,ch_250,25000,755,24245,usd,,charge,po_1Dec15Std,2025-12-05,2025-12-03T16:11:02Z,Visa charge later refunded in full,25000,usd,cus_acme,ch_250,pi_250,available
+txn_re_full_250,refund,re_250,-25000,-755,-24245,usd,,refund,po_1Dec15Std,2025-12-05,2025-12-05T18:22:40Z,"Full refund of card charge, processing fee returned",-25000,usd,cus_acme,ch_250,,available
+txn_ch_80,charge,ch_80,8000,262,7738,usd,,charge,po_1Dec15Std,2025-12-08,2025-12-06T13:01:09Z,Mastercard charge later partially refunded,8000,usd,cus_northwind,ch_80,pi_80,available
+txn_re_partial_30,refund,re_80,-3000,0,-3000,usd,,refund,po_1Dec15Std,2025-12-07,2025-12-07T19:44:18Z,"Partial refund, processing fee not returned",-3000,usd,cus_northwind,ch_80,,available
+txn_ch_eur_50,charge,ch_eur_50,5421,187,5234,usd,1.084320,charge,po_1Dec15Std,2025-12-10,2025-12-08T09:17:33Z,"Card charge presentment EUR 50.00, settled in USD",5000,eur,cus_eu_berlin,ch_eur_50,pi_eur_50,available
+txn_ch_75,charge,ch_75,7500,248,7252,usd,,charge,po_1Dec15Std,2025-12-12,2025-12-10T11:05:47Z,Visa charge later disputed,7500,usd,cus_acme,ch_75,pi_75,available
+txn_po_1Dec15Std,payout,po_1Dec15Std,-26904,0,-26904,usd,,payout,po_1Dec15Std,2025-12-15,2025-12-15T02:00:00Z,Standard payout,,,,,,available
+txn_dispute_75,adjustment,du_75,-7500,0,-7500,usd,,dispute,po_2Jan02Std,2025-12-20,2025-12-20T10:00:00Z,Dispute withdrawal for charge ch_75,-7500,usd,cus_acme,ch_75,,available
+txn_dispute_fee_15,stripe_fee,du_75,-1500,0,-1500,usd,,fee,po_2Jan02Std,2025-12-20,2025-12-20T10:00:01Z,Dispute fee,-1500,usd,cus_acme,ch_75,,available
+txn_ch_dec30,charge,ch_dec30,12000,378,11622,usd,,charge,po_2Jan02Std,2026-01-01,2025-12-30T14:12:00Z,"Visa charge created 2025-12-30, paid out 2026-01-02",12000,usd,cus_northwind,ch_dec30,pi_dec30,available
+txn_ch_dec31,charge,ch_dec31,50000,1480,48520,usd,,charge,po_2Jan02Std,2026-01-02,2025-12-31T16:05:00Z,"Visa charge created 2025-12-31, paid out 2026-01-02",50000,usd,cus_acme,ch_dec31,pi_dec31,available
+txn_pend_dec31,charge,ch_pend_dec31,9000,291,8709,usd,,charge,,2026-02-01,2025-12-31T21:40:00Z,"Charge created 2025-12-31, held in review, not yet available for payout",9000,usd,cus_northwind,ch_pend_dec31,pi_pend_dec31,pending
+txn_ch_jan1,charge,ch_jan1,20000,610,19390,usd,,charge,po_2Jan02Std,2026-01-02,2026-01-01T15:30:00Z,"Visa charge created 2026-01-01, T+1 availability, paid 2026-01-02",20000,usd,cus_acme,ch_jan1,pi_jan1,available
+txn_re_jan1_20,refund,re_dec30,-2000,0,-2000,usd,,refund,po_2Jan02Std,2026-01-01,2026-01-01T17:45:00Z,"Partial refund of December charge, processing fee not returned",-2000,usd,cus_northwind,ch_dec30,,available
+txn_po_2Jan02Std,payout,po_2Jan02Std,-68532,0,-68532,usd,,payout,po_2Jan02Std,2026-01-02,2026-01-02T02:00:00Z,Standard payout crossing month end,,,,,,available
+txn_ch_jan8,charge,ch_jan8,15000,465,14535,usd,,charge,po_3Jan16Std,2026-01-10,2026-01-08T12:06:00Z,Visa charge,15000,usd,cus_northwind,ch_jan8,pi_jan8,available
+txn_ch_gbp_40,charge,ch_gbp_40,5088,178,4910,usd,1.271850,charge,po_3Jan16Std,2026-01-12,2026-01-09T08:41:12Z,"Card charge presentment GBP 40.00, settled in USD",4000,gbp,cus_gb_london,ch_gbp_40,pi_gbp_40,available
+txn_dispute_rev_75,adjustment,du_75,7500,0,7500,usd,,dispute_reversal,po_3Jan16Std,2026-01-10,2026-01-10T09:30:00Z,"Dispute won, principal returned, dispute fee not returned",7500,usd,cus_acme,ch_75,,available
+txn_re_eur_20,refund,re_eur_20,-2168,0,-2168,usd,1.084320,refund,po_3Jan16Std,2026-01-12,2026-01-12T13:15:00Z,"Partial refund presentment EUR 20.00, processing fee not returned",-2000,eur,cus_eu_berlin,ch_eur_50,,available
+txn_pend_jan15,charge,ch_pend_jan15,5500,190,5310,usd,,charge,,2026-02-01,2026-01-15T19:12:00Z,"Charge created 2026-01-15, not yet available for payout",5500,usd,cus_acme,ch_pend_jan15,pi_pend_jan15,pending
+txn_po_3Jan16Std,payout,po_3Jan16Std,-24777,0,-24777,usd,,payout,po_3Jan16Std,2026-01-16,2026-01-16T02:00:00Z,"Standard payout with FX, dispute win, and refund",,,,,,available
+txn_ch_40,charge,ch_40,4000,146,3854,usd,,charge,po_4Jan20Neg,2026-01-20,2026-01-18T11:00:00Z,Small Visa charge,4000,usd,cus_northwind,ch_40,pi_40,available
+txn_re_full_500,refund,re_dec31,-50000,0,-50000,usd,,refund,po_4Jan20Neg,2026-01-18,2026-01-18T11:20:00Z,"Full refund of 2025-12-31 charge, processing fee not returned",-50000,usd,cus_acme,ch_dec31,,available
+txn_reserve_25,reserve_transaction,rs_25,-2500,0,-2500,usd,,risk_reserved_funds,po_4Jan20Neg,2026-01-18,2026-01-18T11:25:00Z,Reserve hold,-2500,usd,cus_acme,,,available
+txn_po_4Jan20Neg,payout,po_4Jan20Neg,48646,0,48646,usd,,payout,po_4Jan20Neg,2026-01-20,2026-01-20T02:00:00Z,Negative payout: refunds and reserve exceeded charges,,,,,,available
+txn_ch_instant_100,charge,ch_instant_100,10000,320,9680,usd,,charge,po_5Jan22Inst,2026-01-22,2026-01-21T18:04:00Z,Visa charge paid by instant payout,10000,usd,cus_acme,ch_instant_100,pi_instant_100,available
+txn_instant_fee,stripe_fee,po_5Jan22Inst,-100,0,-100,usd,,fee,po_5Jan22Inst,2026-01-22,2026-01-22T01:50:00Z,Instant payout fee,-100,usd,,,,available
+txn_po_5Jan22Inst,payout,po_5Jan22Inst,-9580,0,-9580,usd,,payout,po_5Jan22Inst,2026-01-22,2026-01-22T02:00:00Z,Instant payout,,,,,,available
