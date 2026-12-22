@@ -9,7 +9,7 @@ The product name used in the CLI lives in [`config/settings.toml`](config/settin
 ## Quickstart
 
 ```bash
-git clone https://origin.cursor.com/git/pervasivedeficiency/stripe-payout-to-gl-duckdb.git
+git clone https://github.com/ksundquist-netizen/stripe-payout-to-gl-duckdb.git
 cd stripe-payout-to-gl-duckdb
 pip install -r requirements.txt
 python3 run.py
