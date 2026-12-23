@@ -8,7 +8,8 @@ line, and balanced monthly QBO and NetSuite journal CSVs.
 from __future__ import annotations
 
 import csv
-from dataclasses import dataclass, field
+import tempfile
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import duckdb
@@ -113,6 +114,7 @@ class RevrecResult:
     summary_text: str
     issues: list[str] = field(default_factory=list)
     output_paths: dict[str, Path] = field(default_factory=dict)
+    notes: list[str] = field(default_factory=list)
 
 
 def _invoice_lines_path(input_dir: Path) -> Path:
@@ -126,6 +128,96 @@ def _invoice_lines_path(input_dir: Path) -> Path:
     return primary
 
 
+ID_HEADERS = INVOICE_LINE_ALIASES["invoice_line_id"]
+DATE_HEADERS = INVOICE_LINE_ALIASES["invoice_date"]
+
+
+def _prepare_invoice_lines(source: Path, dest: Path) -> list[str]:
+    """Fill optional fallbacks and return notes describing what was filled.
+
+    * No invoice_line_id column, or a blank id: a synthetic id row_1, row_2, ...
+      by file order. A synthetic id that clashes with a real id gets a suffix.
+    * No invoice_date column, or a blank invoice_date: period_start is used.
+    """
+    notes: list[str] = []
+    if not source.is_file():
+        raise InputError(f"File was not found: {source}")
+    with source.open(newline="", encoding="utf-8-sig") as handle:
+        reader = csv.DictReader(handle)
+        if not reader.fieldnames:
+            raise InputError(f"{source.name} is empty. Expected a header row.")
+        fields = list(reader.fieldnames)
+        rows = [dict(r) for r in reader]
+    lower = {(f or "").strip().lower(): f for f in fields}
+
+    def find(aliases: tuple[str, ...]) -> str | None:
+        for alias in aliases:
+            if alias.lower() in lower:
+                return lower[alias.lower()]
+        return None
+
+    id_col = find(ID_HEADERS)
+    date_col = find(DATE_HEADERS)
+    start_col = find(INVOICE_LINE_ALIASES["period_start"])
+
+    if id_col is None:
+        id_col = "invoice_line_id"
+        fields.append(id_col)
+    existing = {(r.get(id_col) or "").strip() for r in rows}
+    generated = 0
+    for index, row in enumerate(rows, start=1):
+        if (row.get(id_col) or "").strip():
+            continue
+        candidate = f"row_{index}"
+        suffix = 0
+        while candidate in existing:
+            suffix += 1
+            candidate = f"row_{index}_{suffix}"
+        row[id_col] = candidate
+        existing.add(candidate)
+        generated += 1
+    if generated:
+        notes.append(
+            f"{generated} line(s) had no invoice_line_id. Synthetic ids row_1, row_2, ... "
+            "were assigned by file order."
+        )
+
+    if date_col is None:
+        date_col = "invoice_date"
+        fields.append(date_col)
+    filled = 0
+    if start_col is not None:
+        for row in rows:
+            if not (row.get(date_col) or "").strip() and (row.get(start_col) or "").strip():
+                row[date_col] = row[start_col]
+                filled += 1
+    if filled:
+        notes.append(f"{filled} line(s) had no invoice_date. period_start was used as the invoice date.")
+
+    with dest.open("w", newline="", encoding="utf-8") as out:
+        writer = csv.DictWriter(out, fieldnames=fields, lineterminator="\n", extrasaction="ignore")
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({f: (row.get(f) or "") for f in fields})
+    return notes
+
+
+def _detect_amount_unit(source: Path) -> str:
+    """decimal when any amount value has a decimal point, otherwise cents."""
+    with source.open(newline="", encoding="utf-8-sig") as handle:
+        reader = csv.DictReader(handle)
+        amount_col = None
+        for f in reader.fieldnames or []:
+            if (f or "").strip().lower() == "amount":
+                amount_col = f
+        if amount_col is None:
+            return "cents"
+        for row in reader:
+            if "." in (row.get(amount_col) or ""):
+                return "decimal"
+    return "cents"
+
+
 def run_revrec(
     *,
     input_dir: Path,
@@ -135,13 +227,31 @@ def run_revrec(
     sql_dir: Path,
     amount_unit: str | None = None,
 ) -> RevrecResult:
-    settings = load_settings(settings_path).with_amount_unit(amount_unit)
+    settings = load_settings(settings_path)
+    forced_unit = amount_unit
     connection = duckdb.connect(database=":memory:")
     connection.execute("SET enable_progress_bar = false")
+    prep_dir = tempfile.TemporaryDirectory(prefix="revrec_prep_")
     try:
+        source_path = _invoice_lines_path(input_dir)
+        prepared = Path(prep_dir.name) / "invoice_lines.csv"
+        notes = _prepare_invoice_lines(source_path, prepared) if source_path.is_file() else []
+        if not source_path.is_file():
+            prepared = source_path
+        if forced_unit is not None and forced_unit.strip().lower() != "auto":
+            settings = settings.with_amount_unit(forced_unit)
+        elif forced_unit is None and settings.amount_unit == "decimal":
+            pass
+        elif prepared.is_file():
+            detected = _detect_amount_unit(prepared)
+            if detected != settings.amount_unit:
+                notes.append(
+                    "Amount unit: decimal detected because amount values contain a decimal point."
+                )
+            settings = replace(settings, amount_unit=detected)
         _load_csv(
             connection,
-            source=_invoice_lines_path(input_dir),
+            source=prepared,
             table="raw_invoice_lines",
             columns=INVOICE_LINE_COLUMNS,
             required=INVOICE_LINE_REQUIRED,
@@ -234,6 +344,7 @@ def run_revrec(
             journals=journals,
             lines=len(waterfall),
             issues=issues,
+            notes=notes,
         )
         return RevrecResult(
             connection=connection,
@@ -244,10 +355,13 @@ def run_revrec(
             summary_text=summary,
             issues=issues,
             output_paths=output_paths,
+            notes=notes,
         )
     except Exception:
         connection.close()
         raise
+    finally:
+        prep_dir.cleanup()
 
 
 def _collect_issues(connection: duckdb.DuckDBPyConnection) -> list[str]:
@@ -417,6 +531,7 @@ def _render_summary(
     journals: list[dict],
     lines: int,
     issues: list[str],
+    notes: list[str] | None = None,
 ) -> str:
     unit = "cents (integer minor units)" if settings.amount_unit == "cents" else "decimal (major units)"
     out = [
@@ -428,6 +543,7 @@ def _render_summary(
         f"Currency:          {settings.settlement_currency.upper()}",
         f"Invoice lines:     {lines}",
         f"Journal entries:   {len(journals)}",
+        *[f"Note: {note}" for note in (notes or [])],
         "",
         "Deferred revenue roll-forward",
     ]

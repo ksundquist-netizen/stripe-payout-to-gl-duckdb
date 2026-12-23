@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import csv
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 import duckdb
@@ -81,6 +81,22 @@ class PipelineResult:
     output_paths: dict[str, Path] = field(default_factory=dict)
 
 
+
+def _detect_amount_unit(*paths: Path) -> str:
+    """decimal when any amount, fee, net, or customer_facing_amount has a decimal point."""
+    columns = {"amount", "fee", "net", "customer_facing_amount"}
+    for path in paths:
+        if not path.is_file():
+            continue
+        with path.open(newline="", encoding="utf-8-sig") as handle:
+            reader = csv.DictReader(handle)
+            wanted = [f for f in (reader.fieldnames or []) if (f or "").strip().lower() in columns]
+            for row in reader:
+                if any("." in (row.get(f) or "") for f in wanted):
+                    return "decimal"
+    return "cents"
+
+
 def run_pipeline(
     *,
     input_dir: Path,
@@ -91,7 +107,12 @@ def run_pipeline(
     amount_unit: str | None = None,
 ) -> PipelineResult:
     settings = Settings() if settings_path is None else _load(settings_path)
-    settings = settings.with_amount_unit(amount_unit)
+    if amount_unit is not None and amount_unit.strip().lower() != "auto":
+        settings = settings.with_amount_unit(amount_unit)
+    elif not (amount_unit is None and settings.amount_unit == "decimal"):
+        # Not forced: decimal when a money column contains a decimal point, else cents.
+        detected = _detect_amount_unit(input_dir / "balance_transactions.csv", input_dir / "payouts.csv")
+        settings = replace(settings, amount_unit=detected)
 
     balance_path = input_dir / "balance_transactions.csv"
     payouts_path = input_dir / "payouts.csv"

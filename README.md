@@ -199,6 +199,8 @@ FX is computed only when `customer_facing_currency` differs from `currency` and 
 | `cents` (default) | Integer minor units. `10050` is 100.50. This is the Stripe API and Sigma shape. |
 | `decimal` | Major units. `100.50` is 100.50. Set this for a dashboard export that already converted. |
 
+When `--amount-unit` is not given and `settings.toml` is left at `cents`, the unit is detected: if any amount value contains a decimal point, the file is read as decimal, otherwise as cents. `--amount-unit auto` forces that detection. An explicit `--amount-unit cents` or `--amount-unit decimal` is always used as given. The same detection applies to `python3 run.py revrec`.
+
 Override one run with `--amount-unit cents` or `--amount-unit decimal`.
 
 Cents become dollars by multiplying `DECIMAL` by `0.01`. The SQL does not divide by 100: DuckDB decimal division widens to `DOUBLE`, which is the float drift this project exists to avoid. Every journal amount is `DECIMAL(18, 2)`.
@@ -254,6 +256,8 @@ The folder needs `invoice_lines.csv`, one row per invoice line or credit note li
 | `amount` | Line amount. Cents by default, like the payout files |
 
 If `invoice_lines.csv` is missing, `invoice_line_items.csv` is used instead. A `line_type` of `proration` counts as `proration_credit` when the amount is negative and `proration_charge` when it is positive.
+
+`line_type` can also be `one_time` for onboarding, setup, or other one-time charges. It is recognized daily straight-line over its service period, so a one-day period is recognized in full on that day. If the CSV has no `invoice_line_id` column, ids `row_1`, `row_2`, ... are assigned by file order. If it has no `invoice_date` column, or the value is blank, `period_start` is used. Both fallbacks are listed as notes in the summary.
 
 Amounts are summed in the settlement currency only (USD by default). A line in another currency is left out of the roll-forward and the journals, listed as excluded in the output, and the run exits `1`.
 
@@ -336,7 +340,7 @@ The SQL is the source of truth. `run.py` loads the CSVs as text, runs the three 
 pytest -v
 ```
 
-That runs 117 tests, including 40 for the ASC 606 waterfall. Warnings are treated as errors. The suite covers payout tie-out at `Decimal("0.00")`, double-entry balance of every QBO and NetSuite journal, FX rounding, full and partial refunds, a lost dispute plus the 15.00 fee, a dispute win that does not return the fee, the December 31 / January 2 cutoff, pending clearing, a negative payout, a reserve hold, an instant payout fee, a one-cent perturbed payout that must alert, decimal-mode exports, a large cent amount that must not pass through float, a dispute fee stored in the `fee` column, and an unmapped adjustment.
+That runs 132 tests, including 55 for the ASC 606 waterfall. Warnings are treated as errors. The suite covers payout tie-out at `Decimal("0.00")`, double-entry balance of every QBO and NetSuite journal, FX rounding, full and partial refunds, a lost dispute plus the 15.00 fee, a dispute win that does not return the fee, the December 31 / January 2 cutoff, pending clearing, a negative payout, a reserve hold, an instant payout fee, a one-cent perturbed payout that must alert, decimal-mode exports, a large cent amount that must not pass through float, a dispute fee stored in the `fee` column, and an unmapped adjustment.
 
 ## License
 

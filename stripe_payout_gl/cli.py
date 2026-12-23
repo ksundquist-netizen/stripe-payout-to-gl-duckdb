@@ -56,9 +56,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--amount-unit",
-        choices=("cents", "decimal"),
+        choices=("cents", "decimal", "auto"),
         default=None,
-        help="Override settings.toml amount_unit for this run.",
+        help=(
+            "Override settings.toml amount_unit for this run. Without it, decimal is "
+            "detected when money values contain a decimal point, otherwise cents."
+        ),
     )
     return parser
 
@@ -105,9 +108,12 @@ def build_revrec_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--amount-unit",
-        choices=("cents", "decimal"),
+        choices=("cents", "decimal", "auto"),
         default=None,
-        help="Override settings.toml amount_unit for this run.",
+        help=(
+            "Override settings.toml amount_unit for this run. Without it, decimal is "
+            "detected when amount values contain a decimal point, otherwise cents."
+        ),
     )
     return parser
 

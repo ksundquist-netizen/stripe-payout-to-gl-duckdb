@@ -83,6 +83,8 @@ SELECT
     related_line_id,
     CASE
         WHEN line_type IN ('subscription', 'proration_charge') THEN 'billing'
+        WHEN line_type = 'one_time' AND amount > 0 THEN 'billing'
+        WHEN line_type = 'one_time' AND amount < 0 THEN 'credit'
         WHEN line_type IN ('proration_credit', 'credit_note') THEN 'credit'
         ELSE 'unknown'
     END AS line_kind,
@@ -101,6 +103,12 @@ FROM raw;
 --
 -- line_type 'proration' maps to proration_credit when the amount is negative
 -- and proration_charge when it is positive.
+--
+-- line_type 'one_time' (onboarding, setup, or other one-time charges) is a
+-- billing when positive and a credit when negative. It is recognized daily
+-- straight-line over its service period. A one-day period
+-- (period_start = period_end) is recognized 100% on that day, or on the
+-- invoice date when the invoice comes later.
 CREATE OR REPLACE VIEW revrec_input_breaks AS
 SELECT line_id, 'duplicate_line_id' AS break_type
 FROM stg_revrec_lines
