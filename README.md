@@ -253,6 +253,10 @@ The folder needs `invoice_lines.csv`, one row per invoice line or credit note li
 | `period_start`, `period_end` | First and last service day, both inclusive |
 | `amount` | Line amount. Cents by default, like the payout files |
 
+If `invoice_lines.csv` is missing, `invoice_line_items.csv` is used instead. A `line_type` of `proration` counts as `proration_credit` when the amount is negative and `proration_charge` when it is positive.
+
+Amounts are summed in the settlement currency only (USD by default). A line in another currency is left out of the roll-forward and the journals, listed as excluded in the output, and the run exits `1`.
+
 Optional columns: `invoice_id`, `subscription_id`, `customer_id`, `plan_interval`, `description`, `currency`, `related_line_id`.
 
 How it works:
@@ -332,7 +336,7 @@ The SQL is the source of truth. `run.py` loads the CSVs as text, runs the three 
 pytest -v
 ```
 
-That runs 110 tests, including 33 for the ASC 606 waterfall. Warnings are treated as errors. The suite covers payout tie-out at `Decimal("0.00")`, double-entry balance of every QBO and NetSuite journal, FX rounding, full and partial refunds, a lost dispute plus the 15.00 fee, a dispute win that does not return the fee, the December 31 / January 2 cutoff, pending clearing, a negative payout, a reserve hold, an instant payout fee, a one-cent perturbed payout that must alert, decimal-mode exports, a large cent amount that must not pass through float, a dispute fee stored in the `fee` column, and an unmapped adjustment.
+That runs 117 tests, including 40 for the ASC 606 waterfall. Warnings are treated as errors. The suite covers payout tie-out at `Decimal("0.00")`, double-entry balance of every QBO and NetSuite journal, FX rounding, full and partial refunds, a lost dispute plus the 15.00 fee, a dispute win that does not return the fee, the December 31 / January 2 cutoff, pending clearing, a negative payout, a reserve hold, an instant payout fee, a one-cent perturbed payout that must alert, decimal-mode exports, a large cent amount that must not pass through float, a dispute fee stored in the `fee` column, and an unmapped adjustment.
 
 ## License
 

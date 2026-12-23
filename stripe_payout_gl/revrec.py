@@ -90,13 +90,16 @@ WATERFALL_COLUMNS = (
 BREAK_MESSAGES = {
     "duplicate_line_id": "appears more than once",
     "missing_line_id": "has a blank invoice_line_id",
-    "unknown_line_type": "has a line_type other than subscription, proration_charge, proration_credit, or credit_note",
+    "unknown_line_type": "has a line_type other than subscription, proration, proration_charge, proration_credit, or credit_note",
     "bad_date": "has a missing or unreadable invoice_date, period_start, or period_end",
     "period_end_before_start": "has period_end before period_start",
     "missing_or_zero_amount": "has a missing or zero amount",
     "billing_not_positive": "is a billing line with a negative amount",
     "credit_not_negative": "is a credit line with a positive amount",
-    "currency_mismatch": "is not in the settlement currency",
+    "currency_mismatch": (
+        "is not in the settlement currency and was excluded from the "
+        "settlement-currency roll-forward and journals"
+    ),
 }
 
 
@@ -110,6 +113,17 @@ class RevrecResult:
     summary_text: str
     issues: list[str] = field(default_factory=list)
     output_paths: dict[str, Path] = field(default_factory=dict)
+
+
+def _invoice_lines_path(input_dir: Path) -> Path:
+    """invoice_lines.csv, or invoice_line_items.csv when the first is absent."""
+    primary = input_dir / "invoice_lines.csv"
+    if primary.is_file():
+        return primary
+    fallback = input_dir / "invoice_line_items.csv"
+    if fallback.is_file():
+        return fallback
+    return primary
 
 
 def run_revrec(
@@ -127,7 +141,7 @@ def run_revrec(
     try:
         _load_csv(
             connection,
-            source=input_dir / "invoice_lines.csv",
+            source=_invoice_lines_path(input_dir),
             table="raw_invoice_lines",
             columns=INVOICE_LINE_COLUMNS,
             required=INVOICE_LINE_REQUIRED,

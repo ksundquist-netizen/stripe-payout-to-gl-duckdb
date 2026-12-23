@@ -39,7 +39,16 @@ WHERE line_id IS NOT NULL
   AND period_end >= period_start
   AND amount IS NOT NULL
   AND amount <> CAST(0 AS DECIMAL(18, 2))
-  AND ((line_kind = 'billing' AND amount > 0) OR (line_kind = 'credit' AND amount < 0));
+  AND ((line_kind = 'billing' AND amount > 0) OR (line_kind = 'credit' AND amount < 0))
+  -- Never sum a foreign-currency amount into settlement-currency totals.
+  AND (currency IS NULL OR currency = (SELECT settlement_currency FROM run_settings));
+
+-- Lines left out of the settlement-currency totals because of their currency.
+CREATE OR REPLACE VIEW revrec_excluded_currency_lines AS
+SELECT line_id, currency, amount
+FROM stg_revrec_lines
+WHERE currency IS NOT NULL
+  AND currency <> (SELECT settlement_currency FROM run_settings);
 
 CREATE OR REPLACE VIEW revrec_daily_schedule AS
 WITH days AS (

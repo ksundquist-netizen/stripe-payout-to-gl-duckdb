@@ -45,7 +45,17 @@ WITH raw AS (
         NULLIF(trim(invoice_id), '') AS invoice_id,
         NULLIF(trim(subscription_id), '') AS subscription_id,
         NULLIF(trim(customer_id), '') AS customer_id,
-        lower(NULLIF(trim(line_type), '')) AS line_type,
+        CASE
+            -- A bare 'proration' takes its side from the sign of the amount.
+            WHEN lower(trim(line_type)) = 'proration'
+                 AND revrec_minor_to_money(amount, (SELECT amount_unit FROM run_settings)) < 0
+                THEN 'proration_credit'
+            WHEN lower(trim(line_type)) = 'proration'
+                 AND revrec_minor_to_money(amount, (SELECT amount_unit FROM run_settings)) > 0
+                THEN 'proration_charge'
+            ELSE lower(NULLIF(trim(line_type), ''))
+        END AS line_type,
+        lower(NULLIF(trim(line_type), '')) AS line_type_raw,
         lower(NULLIF(trim(plan_interval), '')) AS plan_interval,
         NULLIF(trim(description), '') AS description,
         NULLIF(trim(invoice_date), '') AS invoice_date_raw,
@@ -62,6 +72,7 @@ SELECT
     subscription_id,
     customer_id,
     line_type,
+    line_type_raw,
     plan_interval,
     description,
     revrec_parse_date(invoice_date_raw) AS invoice_date,
@@ -81,6 +92,15 @@ FROM raw;
 
 -- Input problems that stop the waterfall from being meaningful. The runner
 -- reports each one and exits 1.
+--
+-- Currency: amounts are summed in the settlement currency only. A line in
+-- another currency is excluded from revrec_valid_lines, so it never enters
+-- the schedule, the roll-forward, or the journals. It is listed as a
+-- currency_mismatch and the run exits 1. A blank currency is treated as the
+-- settlement currency.
+--
+-- line_type 'proration' maps to proration_credit when the amount is negative
+-- and proration_charge when it is positive.
 CREATE OR REPLACE VIEW revrec_input_breaks AS
 SELECT line_id, 'duplicate_line_id' AS break_type
 FROM stg_revrec_lines
