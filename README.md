@@ -234,6 +234,78 @@ Edit [`config/coa_mapping.csv`](config/coa_mapping.csv). `bucket` is the key the
 
 Dates are ISO-8601. A missing optional column is treated as blank.
 
+## ASC 606 deferred revenue waterfall
+
+`python3 run.py revrec` builds a monthly ASC 606 deferred revenue roll-forward from Stripe invoice line items and writes balanced monthly journal entries. It is a separate command, so the payout tie-out above is unchanged.
+
+```bash
+python3 run.py revrec
+python3 run.py revrec --input-dir /path/to/csv_folder
+```
+
+The folder needs `invoice_lines.csv`, one row per invoice line or credit note line:
+
+| Column | Meaning |
+| --- | --- |
+| `invoice_line_id` | Unique line id |
+| `line_type` | `subscription` or `proration_charge` (positive), `proration_credit` or `credit_note` (negative) |
+| `invoice_date` | Billing date, or the credit date for a credit line |
+| `period_start`, `period_end` | First and last service day, both inclusive |
+| `amount` | Line amount. Cents by default, like the payout files |
+
+Optional columns: `invoice_id`, `subscription_id`, `customer_id`, `plan_interval`, `description`, `currency`, `related_line_id`.
+
+How it works:
+
+* **Daily straight-line.** Each line is spread over the exact number of service days in its period. Day k uses the cumulative amount rounded half away from zero, so the days of a line always sum to the line amount.
+* **Plans across boundaries.** An annual plan from Dec 15 to Dec 14 and a monthly plan from Dec 20 to Jan 19 are split by the days that fall in each month.
+* **Mid-cycle upgrade.** The proration credit is negative revenue over the unused days, which offsets the old tier, and the proration charge recognizes the new tier over the same days.
+* **Credit notes and refunds.** A credit is split on the credit date. The part for service days already passed reverses recognized revenue. The part for days still to come reduces deferred revenue.
+* **Roll-forward.** `beginning_deferred_rev + billings - recognized_rev - credits_adjustments = ending_deferred_rev`. `credits_adjustments` is the full credit amount, and `recognized_rev` is net of credit reversals.
+
+Sample roll-forward from `python3 run.py revrec`:
+
+```text
+month    beginning   billings  recognized  credits     ending  variance  status
+-------  ---------  ---------  ----------  -------  ---------  --------  ------
+2025-12      $0.00  $1,249.00      $74.86    $0.00  $1,174.14     $0.00  TIED
+2026-01  $1,174.14    $734.00     $347.82   $53.33  $1,506.99     $0.00  TIED
+2026-02  $1,506.99    $439.00     $496.17   $60.00  $1,389.82     $0.00  TIED
+2026-03  $1,389.82      $0.00     $219.60  $182.50    $987.72     $0.00  TIED
+2026-04    $987.72      $0.00     $113.63    $0.00    $874.09     $0.00  TIED
+2026-05    $874.09      $0.00     $117.42    $0.00    $756.67     $0.00  TIED
+2026-06    $756.67      $0.00     $113.63    $0.00    $643.04     $0.00  TIED
+2026-07    $643.04      $0.00     $117.42    $0.00    $525.62     $0.00  TIED
+2026-08    $525.62      $0.00     $117.41    $0.00    $408.21     $0.00  TIED
+2026-09    $408.21      $0.00     $113.63    $0.00    $294.58     $0.00  TIED
+2026-10    $294.58      $0.00     $117.42    $0.00    $177.16     $0.00  TIED
+2026-11    $177.16      $0.00     $113.63    $0.00     $63.53     $0.00  TIED
+2026-12     $63.53      $0.00      $61.53    $0.00      $2.00     $0.00  TIED
+2027-01      $2.00      $0.00       $2.00    $0.00      $0.00     $0.00  TIED
+```
+
+The sample has 13 lines: an annual plan from 2025-12-15 to 2026-12-14, monthly plans crossing month and year end, a mid-cycle upgrade on 2026-01-25, a full refund after service ended, and a partial refund halfway through an annual plan.
+
+Four files are written under `output/`:
+
+| File | What it is |
+| --- | --- |
+| `deferred_revenue_rollforward.csv` | One row per month with the columns above, variance, and status |
+| `deferred_revenue_waterfall.csv` | One row per line: amount, service days, total recognized, remainder |
+| `qbo_revrec_journal_entries.csv` | QuickBooks Online journal import, one journal per month (`RR` + `YYMMDD`) |
+| `netsuite_revrec_journal_entries.csv` | NetSuite journal import, same journals |
+
+Each monthly journal books billings (Dr Accounts Receivable, Cr Deferred Revenue), recognition (Dr Deferred Revenue, Cr Subscription Revenue), and credits (Dr Deferred Revenue and/or Subscription Revenue, Cr Accounts Receivable). Account labels are in [`config/revrec_coa_mapping.csv`](config/revrec_coa_mapping.csv). If invoices are paid through Stripe before month end, Accounts Receivable stands in for Stripe Clearing.
+
+Exit codes match the payout tie-out: `0` tied and balanced, `1` an issue was found, `2` the input could not be read.
+
+Run both on one folder that holds all three CSVs:
+
+```bash
+python3 run.py --input-dir /path/to/csv_folder
+python3 run.py revrec --input-dir /path/to/csv_folder --output-dir output/revrec
+```
+
 ## Layout
 
 ```text
@@ -242,9 +314,12 @@ stripe_payout_gl/           loader, orchestration, summary
 sql/01_stg_stripe_balance_transactions.sql
 sql/02_payout_reconciliation.sql
 sql/03_gl_journal_entries.sql
+sql/revrec/                 ASC 606 waterfall models (01 to 04)
 config/settings.toml        brand name, amount unit, subsidiary
 config/coa_mapping.csv      account labels
+config/revrec_coa_mapping.csv  ASC 606 account labels
 sample_data/                synthetic Stripe exports
+sample_data/revrec/         synthetic Stripe invoice line items
 scripts/build_sample_data.py
 tests/                      pytest + DuckDB
 ```
@@ -257,7 +332,7 @@ The SQL is the source of truth. `run.py` loads the CSVs as text, runs the three 
 pytest -v
 ```
 
-That runs 77 tests. Warnings are treated as errors. The suite covers payout tie-out at `Decimal("0.00")`, double-entry balance of every QBO and NetSuite journal, FX rounding, full and partial refunds, a lost dispute plus the 15.00 fee, a dispute win that does not return the fee, the December 31 / January 2 cutoff, pending clearing, a negative payout, a reserve hold, an instant payout fee, a one-cent perturbed payout that must alert, decimal-mode exports, a large cent amount that must not pass through float, a dispute fee stored in the `fee` column, and an unmapped adjustment.
+That runs 110 tests, including 33 for the ASC 606 waterfall. Warnings are treated as errors. The suite covers payout tie-out at `Decimal("0.00")`, double-entry balance of every QBO and NetSuite journal, FX rounding, full and partial refunds, a lost dispute plus the 15.00 fee, a dispute win that does not return the fee, the December 31 / January 2 cutoff, pending clearing, a negative payout, a reserve hold, an instant payout fee, a one-cent perturbed payout that must alert, decimal-mode exports, a large cent amount that must not pass through float, a dispute fee stored in the `fee` column, and an unmapped adjustment.
 
 ## License
 
@@ -265,6 +340,6 @@ That runs 77 tests. Warnings are treated as errors. The suite covers payout tie-
 
 ## Full revenue recognition
 
-This starter ties cash settlement. It does not defer revenue.
+This starter ties cash settlement and builds a daily straight-line ASC 606 deferred revenue waterfall.
 
 Need full ASC 606 deferred revenue, daily amortization, and MRR/ARR waterfalls in Snowflake, BigQuery, Postgres, or DuckDB? Check out the full RevRecGL dbt/SQL codebase at revrecgl.com (150+ edge-case tests).

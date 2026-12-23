@@ -1,0 +1,4 @@
+bucket,account_number,account_name,qbo_account_name,netsuite_account
+accounts_receivable,1100,Accounts Receivable,Accounts Receivable,1100 Accounts Receivable
+deferred_revenue,2400,Deferred Revenue,Deferred Revenue,2400 Deferred Revenue
+subscription_revenue,4000,Subscription Revenue,Subscription Revenue,4000 Subscription Revenue

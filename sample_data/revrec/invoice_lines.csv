@@ -1,0 +1,14 @@
+invoice_line_id,invoice_id,subscription_id,customer_id,line_type,plan_interval,description,invoice_date,period_start,period_end,amount,currency,related_line_id
+il_1001,in_1001,sub_acme,cus_acme,subscription,year,Annual plan Pro,2025-12-15,2025-12-15,2026-12-14,120000,usd,
+il_1002,in_1002,sub_birch,cus_birch,subscription,month,Monthly plan Starter,2025-12-20,2025-12-20,2026-01-19,4900,usd,
+il_1003,in_1003,sub_cedar,cus_cedar,subscription,month,Monthly plan Pro,2026-01-10,2026-01-10,2026-02-09,10000,usd,
+il_1004,in_1004,sub_delta,cus_delta,subscription,year,Annual plan Starter,2026-01-05,2026-01-05,2027-01-04,36500,usd,
+il_1005,in_1005,sub_cedar,cus_cedar,proration_credit,month,Unused time on Pro after upgrade,2026-01-25,2026-01-25,2026-02-09,-5333,usd,il_1003
+il_1006,in_1005,sub_cedar,cus_cedar,proration_charge,month,Remaining time on Business after upgrade,2026-01-25,2026-01-25,2026-02-09,16000,usd,il_1003
+il_1007,in_1007,sub_birch,cus_birch,subscription,month,Monthly plan Starter renewal,2026-01-20,2026-01-20,2026-02-19,4900,usd,
+il_1008,in_1008,sub_echo,cus_echo,subscription,month,Monthly plan Starter,2026-01-05,2026-01-05,2026-02-04,6000,usd,
+il_1009,in_1009,sub_foxtrot,cus_foxtrot,subscription,month,Monthly plan Pro,2026-02-01,2026-02-01,2026-02-28,9000,usd,
+il_1010,in_1010,sub_birch,cus_birch,subscription,month,Monthly plan Starter renewal,2026-02-20,2026-02-20,2026-03-19,4900,usd,
+il_1011,in_1011,sub_cedar,cus_cedar,subscription,month,Monthly plan Business renewal,2026-02-10,2026-02-10,2026-03-09,30000,usd,
+cn_2001,in_1008,sub_echo,cus_echo,credit_note,month,Full refund after cancellation,2026-02-10,2026-01-05,2026-02-04,-6000,usd,il_1008
+cn_2002,in_1004,sub_delta,cus_delta,credit_note,year,Partial refund annual plan,2026-03-10,2026-01-05,2027-01-04,-18250,usd,il_1004
